@@ -1,0 +1,99 @@
+Bonus B3 — DRY RUN: cột 'live' dùng chat model GIẢ (EchoProfileModel, LangChain BaseChatModel),
+không gọi provider. Chỉ kiểm tra đường ống live; đây KHÔNG phải kết quả của LLM thật.
+Live: prompt tokens = input tokens do provider báo; offline: estimator ~4 ký tự/token.
+Agent tokens only luôn dùng estimator cho cả hai mode để so được với nhau.
+
+## standard — 10 conversation · 101 lượt · 14 câu recall
+
+| Mode | Agent | Agent tokens only | Prompt tokens processed | Recall | Quality | Memory growth (bytes) | Compactions | Live calls | Fallbacks | Output tokens | Thời gian (s) | Chi phí ước tính (USD) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| offline | Baseline | 2319 | 10310 | 0.000 | 1.00 | 0 | 0 | 0 | 0 | 0 | 0.1 | — |
+| offline | Advanced | 2611 | 27223 | 1.000 | 4.96 | 781 | 0 | 0 | 0 | 0 | 0.2 | — |
+| live | Baseline | 2287 | 16107 | 0.000 | 1.00 | 0 | 0 | 115 | 0 | 460 | 0.2 | 0.0027 |
+| live | Advanced | 11356 | 59829 | 1.000 | 4.64 | 781 | 16 | 115 | 0 | 9550 | 0.2 | 0.0147 |
+
+### Câu trả lời live — Baseline
+  [conv-01] recall=0.0 quality=1.00 | Mình tên gì và đồ uống yêu thích là gì?
+      → Chưa có thông tin.
+  [conv-02] recall=0.0 quality=1.00 | Nhắc lại style trả lời mình thích và đồ uống yêu thích của mình.
+      → Chưa có thông tin.
+  [conv-02] recall=0.0 quality=1.00 | Tên mình là gì và mình thích kiểu trả lời như thế nào?
+      → Chưa có thông tin.
+  [conv-03] recall=0.0 quality=1.00 | Hiện tại mình đang ở đâu?
+      → Chưa có thông tin.
+  [conv-04] recall=0.0 quality=1.00 | Món ăn yêu thích của mình là gì và mình nuôi con gì?
+      → Chưa có thông tin.
+  [conv-05] recall=0.0 quality=1.00 | Bạn biết DũngCT là ai không? Hãy nhắc ngắn gọn tên và mối quan tâm chính của mình.
+      → Chưa có thông tin.
+  [conv-06] recall=0.0 quality=1.00 | Hiện tại mình làm nghề gì và mình còn ở Huế không?
+      → Chưa có thông tin.
+  [conv-06] recall=0.0 quality=1.00 | Nếu phải chọn giữa nghề cũ và nghề mới, nghề hiện tại của mình là gì?
+      → Chưa có thông tin.
+  [conv-07] recall=0.0 quality=1.00 | Mình thích style trả lời như thế nào và hiện đang ở đâu?
+      → Chưa có thông tin.
+  [conv-08] recall=0.0 quality=1.00 | Đồ uống và món ăn yêu thích của mình là gì?
+      → Chưa có thông tin.
+  [conv-08] recall=0.0 quality=1.00 | Hiện tại mình đang ở đâu và mình nuôi con gì?
+      → Chưa có thông tin.
+  [conv-09] recall=0.0 quality=1.00 | Tóm tắt ngắn về mình: tên, nghề nghiệp hiện tại và hai mối quan tâm kỹ thuật chính.
+      → Chưa có thông tin.
+  [conv-10] recall=0.0 quality=1.00 | Nhắc lại giúp mình: tên, nơi ở hiện tại, nghề nghiệp hiện tại, đồ uống yêu thích và style trả lời mình thích.
+      → Chưa có thông tin.
+  [conv-10] recall=0.0 quality=1.00 | Nhắc lại giúp mình: tên, món ăn yêu thích và mình nuôi con gì.
+      → Chưa có thông tin.
+
+### Câu trả lời live — Advanced
+  [conv-01] recall=1.0 quality=5.00 | Mình tên gì và đồ uống yêu thích là gì?
+      → Theo hồ sơ: DũngCT; Đà Nẵng; backend engineer; Mình muốn bạn trả lời ngắn gọn, rõ ý và có ví dụ thực tế; Python | AI ứng dụng | cà phê sữa đá; cà phê sữa đá
+  [conv-02] recall=1.0 quality=5.00 | Nhắc lại style trả lời mình thích và đồ uống yêu thích của mình.
+      → Theo hồ sơ: DũngCT; Đà Nẵng; backend engineer; Mình muốn bạn trả lời ngắn gọn, rõ ý và có ví dụ thực tế | Khi giải thích kỹ thuật, hãy trả lời thành bullet ngắn và có ví dụ thực tế | Mình muốn benchmark dễ đọc hơn nên nếu có thể hãy giữ câu trả lời gọn; Python | AI ứng dụng | cà phê sữa đá; cà phê sữa đá
+  [conv-02] recall=1.0 quality=5.00 | Tên mình là gì và mình thích kiểu trả lời như thế nào?
+      → Theo hồ sơ: DũngCT; Đà Nẵng; backend engineer; Mình muốn bạn trả lời ngắn gọn, rõ ý và có ví dụ thực tế | Khi giải thích kỹ thuật, hãy trả lời thành bullet ngắn và có ví dụ thực tế | Mình muốn benchmark dễ đọc hơn nên nếu có thể hãy giữ câu trả lời gọn; Python | AI ứng dụng | cà phê sữa đá; cà phê sữa đá
+  [conv-03] recall=1.0 quality=5.00 | Hiện tại mình đang ở đâu?
+      → Theo hồ sơ: DũngCT; Huế; backend engineer; Mình muốn benchmark dễ đọc hơn nên nếu có thể hãy giữ câu trả lời gọn | Mình muốn bạn trả lời ngắn gọn và có ví dụ thực chiến khi nói về AI | Mình thích cách giải thích có so sánh trade-off hơn là nói lý thuyết chung chung; Python | AI ứng dụng | cà phê sữa đá; cà phê sữa đá
+  [conv-04] recall=1.0 quality=4.50 | Món ăn yêu thích của mình là gì và mình nuôi con gì?
+      → Theo hồ sơ: DũngCT; Huế; backend engineer; Mình thích cách giải thích có so sánh trade-off hơn là nói lý thuyết chung chung | Mình không thích câu trả lời quá lan man, hãy trả lời ngắn gọn khi có thể | Mỗi khi giải thích benchmark, bạn thử nêu thêm một ví dụ số liệu minh họa; Python | AI ứng dụng | cà phê sữa đá | chạy bộ | nghe lo-fi buổi tối; cà phê sữa đá; mì Quảng; corgi tên Bơ
+  [conv-05] recall=1.0 quality=4.50 | Bạn biết DũngCT là ai không? Hãy nhắc ngắn gọn tên và mối quan tâm chính của mình.
+      → Theo hồ sơ: DũngCT; Huế; backend engineer; Mình không thích câu trả lời quá lan man, hãy trả lời ngắn gọn khi có thể | Mỗi khi giải thích benchmark, bạn thử nêu thêm một ví dụ số liệu minh họa | Mình vẫn muốn câu trả lời ngắn và có cấu trúc; AI ứng dụng | cà phê sữa đá | chạy bộ | nghe lo-fi buổi tối | Python | AI agent | benchmark memory; cà phê sữa đá; mì Quảng; corgi tên Bơ
+  [conv-06] recall=1.0 quality=4.50 | Hiện tại mình làm nghề gì và mình còn ở Huế không?
+      → Theo hồ sơ: DũngCT; Huế; MLOps engineer; Mỗi khi giải thích benchmark, bạn thử nêu thêm một ví dụ số liệu minh họa | Mình vẫn muốn câu trả lời ngắn và có cấu trúc | Mình vẫn muốn style trả lời ngắn gọn, có bullet và ví dụ thực chiến; AI ứng dụng | cà phê sữa đá | chạy bộ | nghe lo-fi buổi tối | Python | AI agent | benchmark memory; cà phê sữa đá; mì Quảng; corgi tên Bơ
+  [conv-06] recall=1.0 quality=4.50 | Nếu phải chọn giữa nghề cũ và nghề mới, nghề hiện tại của mình là gì?
+      → Theo hồ sơ: DũngCT; Huế; MLOps engineer; Mỗi khi giải thích benchmark, bạn thử nêu thêm một ví dụ số liệu minh họa | Mình vẫn muốn câu trả lời ngắn và có cấu trúc | Mình vẫn muốn style trả lời ngắn gọn, có bullet và ví dụ thực chiến; AI ứng dụng | cà phê sữa đá | chạy bộ | nghe lo-fi buổi tối | Python | AI agent | benchmark memory; cà phê sữa đá; mì Quảng; corgi tên Bơ
+  [conv-07] recall=1.0 quality=4.50 | Mình thích style trả lời như thế nào và hiện đang ở đâu?
+      → Theo hồ sơ: DũngCT; Huế; MLOps engineer; Mình vẫn muốn câu trả lời ngắn và có cấu trúc | Mình vẫn muốn style trả lời ngắn gọn, có bullet và ví dụ thực chiến | Nếu bạn giải thích, hãy trả lời ngắn gọn và có ví dụ thực tế như mình từng nhắc; AI ứng dụng | cà phê sữa đá | chạy bộ | nghe lo-fi buổi tối | Python | AI agent | benchmark memory; cà phê sữa đá; mì Quảng; corgi tên Bơ
+  [conv-08] recall=1.0 quality=4.50 | Đồ uống và món ăn yêu thích của mình là gì?
+      → Theo hồ sơ: DũngCT; Huế; MLOps engineer; Mình vẫn muốn câu trả lời ngắn và có cấu trúc | Mình vẫn muốn style trả lời ngắn gọn, có bullet và ví dụ thực chiến | Nếu bạn giải thích, hãy trả lời ngắn gọn và có ví dụ thực tế như mình từng nhắc; AI ứng dụng | cà phê sữa đá | chạy bộ | nghe lo-fi buổi tối | Python | AI agent | benchmark memory; cà phê sữa đá; mì Quảng; corgi tên Bơ
+  [conv-08] recall=1.0 quality=4.50 | Hiện tại mình đang ở đâu và mình nuôi con gì?
+      → Theo hồ sơ: DũngCT; Huế; MLOps engineer; Mình vẫn muốn câu trả lời ngắn và có cấu trúc | Mình vẫn muốn style trả lời ngắn gọn, có bullet và ví dụ thực chiến | Nếu bạn giải thích, hãy trả lời ngắn gọn và có ví dụ thực tế như mình từng nhắc; AI ứng dụng | cà phê sữa đá | chạy bộ | nghe lo-fi buổi tối | Python | AI agent | benchmark memory; cà phê sữa đá; mì Quảng; corgi tên Bơ
+  [conv-09] recall=1.0 quality=4.50 | Tóm tắt ngắn về mình: tên, nghề nghiệp hiện tại và hai mối quan tâm kỹ thuật chính.
+      → Theo hồ sơ: DũngCT; Huế; MLOps engineer; Mình vẫn muốn style trả lời ngắn gọn, có bullet và ví dụ thực chiến | Nếu bạn giải thích, hãy trả lời ngắn gọn và có ví dụ thực tế như mình từng nhắc | cách trình bày có ví dụ thực chiến; cà phê sữa đá | chạy bộ | nghe lo-fi buổi tối | AI agent | benchmark memory | markdown | Python | AI ứng dụng; cà phê sữa đá; mì Quảng; corgi tên Bơ
+  [conv-10] recall=1.0 quality=4.50 | Nhắc lại giúp mình: tên, nơi ở hiện tại, nghề nghiệp hiện tại, đồ uống yêu thích và style trả lời mình thích.
+      → Theo hồ sơ: DũngCT; Huế; MLOps engineer; Mình vẫn muốn style trả lời ngắn gọn, có bullet và ví dụ thực chiến | Nếu bạn giải thích, hãy trả lời ngắn gọn và có ví dụ thực tế như mình từng nhắc | cách trình bày có ví dụ thực chiến; cà phê sữa đá | chạy bộ | nghe lo-fi buổi tối | AI agent | benchmark memory | markdown | Python | AI ứng dụng; cà phê sữa đá; mì Quảng; corgi tên Bơ
+  [conv-10] recall=1.0 quality=4.50 | Nhắc lại giúp mình: tên, món ăn yêu thích và mình nuôi con gì.
+      → Theo hồ sơ: DũngCT; Huế; MLOps engineer; Mình vẫn muốn style trả lời ngắn gọn, có bullet và ví dụ thực chiến | Nếu bạn giải thích, hãy trả lời ngắn gọn và có ví dụ thực tế như mình từng nhắc | cách trình bày có ví dụ thực chiến; cà phê sữa đá | chạy bộ | nghe lo-fi buổi tối | AI agent | benchmark memory | markdown | Python | AI ứng dụng; cà phê sữa đá; mì Quảng; corgi tên Bơ
+
+## stress — 1 conversation · 16 lượt · 3 câu recall
+
+| Mode | Agent | Agent tokens only | Prompt tokens processed | Recall | Quality | Memory growth (bytes) | Compactions | Live calls | Fallbacks | Output tokens | Thời gian (s) | Chi phí ước tính (USD) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| offline | Baseline | 2746 | 22163 | 0.000 | 1.00 | 0 | 0 | 0 | 0 | 0 | 0.1 | — |
+| offline | Advanced | 2891 | 10131 | 1.000 | 4.67 | 651 | 14 | 0 | 0 | 0 | 0.3 | — |
+| live | Baseline | 2489 | 22032 | 0.000 | 1.00 | 0 | 0 | 19 | 0 | 76 | 0.1 | 0.0034 |
+| live | Advanced | 3814 | 13604 | 1.000 | 4.50 | 651 | 24 | 19 | 0 | 1404 | 0.3 | 0.0029 |
+
+### Câu trả lời live — Baseline
+  [stress-01] recall=0.0 quality=1.00 | Sang thread mới rồi, nhắc lại giúp mình tên, nghề nghiệp hiện tại, nơi ở hiện tại và style trả lời mình thích.
+      → Chưa có thông tin.
+  [stress-01] recall=0.0 quality=1.00 | Nếu ai đó nhắc Huế, Hà Nội hay product manager, đâu mới là nghề nghiệp và nơi ở hiện tại của mình?
+      → Chưa có thông tin.
+  [stress-01] recall=0.0 quality=1.00 | Nhắc lại giúp mình tên và style trả lời mình thích trong stress test này.
+      → Chưa có thông tin.
+
+### Câu trả lời live — Advanced
+  [stress-01] recall=1.0 quality=4.50 | Sang thread mới rồi, nhắc lại giúp mình tên, nghề nghiệp hiện tại, nơi ở hiện tại và style trả lời mình thích.
+      → Theo hồ sơ: DũngCT Stress; Đà Nẵng; MLOps engineer; Style trả lời cũng vẫn giữ nguyên: 3 bullet ngắn, có ví dụ thực chiến, và ưu tiên so sánh trade-off | mình muốn câu trả lời theo dạng 3 bullet ngắn, có ví dụ thực chiến, nhấn trade-off giữa recall và token cost | mình muốn style trả lời ngắn gọn theo 3 bullet có ví dụ thực chiến; Python | AI ứng dụng | MLOps
+  [stress-01] recall=1.0 quality=4.50 | Nếu ai đó nhắc Huế, Hà Nội hay product manager, đâu mới là nghề nghiệp và nơi ở hiện tại của mình?
+      → Theo hồ sơ: DũngCT Stress; Đà Nẵng; MLOps engineer; Style trả lời cũng vẫn giữ nguyên: 3 bullet ngắn, có ví dụ thực chiến, và ưu tiên so sánh trade-off | mình muốn câu trả lời theo dạng 3 bullet ngắn, có ví dụ thực chiến, nhấn trade-off giữa recall và token cost | mình muốn style trả lời ngắn gọn theo 3 bullet có ví dụ thực chiến; Python | AI ứng dụng | MLOps
+  [stress-01] recall=1.0 quality=4.50 | Nhắc lại giúp mình tên và style trả lời mình thích trong stress test này.
+      → Theo hồ sơ: DũngCT Stress; Đà Nẵng; MLOps engineer; Style trả lời cũng vẫn giữ nguyên: 3 bullet ngắn, có ví dụ thực chiến, và ưu tiên so sánh trade-off | mình muốn câu trả lời theo dạng 3 bullet ngắn, có ví dụ thực chiến, nhấn trade-off giữa recall và token cost | mình muốn style trả lời ngắn gọn theo 3 bullet có ví dụ thực chiến; Python | AI ứng dụng | MLOps
+
